@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 fw-bold mb-2">Soil Health Analysis</h1>
+<p class="text-muted small mb-4">Don&apos;t know your field N, P, K, or pH? Leave them blank to estimate automatically from your Soil Type and fertility condition.</p>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <form method="POST" class="bg-white border rounded-3 p-4">
+      <div class="mb-3"><label class="form-label small fw-semibold">Soil Type</label><select name="soil_type" class="form-select">{% for s in soil_types %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
+      <div class="mb-3"><label class="form-label small fw-semibold">Field Fertility Condition</label><select name="fertility_level" class="form-select"><option value="Low">Poor / Exhausted</option><option value="Average" selected>Average / Normal</option><option value="Rich">Rich / Manured</option></select></div>
+      <hr class="my-2" /><small class="d-block text-muted mb-2">Optional Lab Soil Values (Leave blank if unknown)</small>
+      <div class="mb-3"><label class="form-label small fw-semibold">Nitrogen (N)</label><input type="number" step="any" name="nitrogen" class="form-control" placeholder="Auto-estimate" /></div>
+      <div class="mb-3"><label class="form-label small fw-semibold">Phosphorus (P)</label><input type="number" step="any" name="phosphorus" class="form-control" placeholder="Auto-estimate" /></div>
+      <div class="mb-3"><label class="form-label small fw-semibold">Potassium (K)</label><input type="number" step="any" name="potassium" class="form-control" placeholder="Auto-estimate" /></div>
+      <div class="mb-3"><label class="form-label small fw-semibold">Soil pH</label><input type="number" step="0.1" name="ph" class="form-control" placeholder="Auto-estimate" /></div>
+      <button type="submit" class="btn btn-success w-100 fw-semibold">Analyze Soil</button>
+    </form>
+  </div>
+  <div class="col-lg-8">
+    {% if result %}
+    <div class="bg-white border rounded-3 p-4 mb-3">
+      <h2 class="h5 fw-bold">Overall Status: {{ result.overall_status }}</h2>
+      {% if result.estimated %}<p class="small text-success fw-semibold mb-1">Estimated automatically from Soil Type &amp; fertility condition.</p>{% endif %}
+      <p class="small mb-2">{{ result.summary }}</p>
+      <p class="small text-muted mb-3">{{ result.soil_characteristics }}</p>
+      <table class="table table-sm small">
+        <thead><tr><th>Parameter</th><th>Value</th><th>Status</th><th>Interpretation</th></tr></thead>
+        <tbody>
+          {% for n in result.nutrients %}
+          <tr><td>{{ n.name }}</td><td>{{ n.value }}</td><td class="fw-semibold">{{ n.status }}</td><td>{{ n.note }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <h3 class="h6 fw-bold mt-3">Improvement Suggestions</h3>
+      <ul class="small">{% for s in result.suggestions %}<li>{{ s }}</li>{% endfor %}</ul>
+      <div class="alert alert-warning small mb-0">{{ result.disclaimer }}</div>
+    </div>
+    {% else %}
+    <div class="bg-white border rounded-3 p-5 text-center text-muted">Enter soil values to generate an interpretation report.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

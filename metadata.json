@@ -1,0 +1,6 @@
+{
+  "name": "SmartFarm",
+  "description": "SmartFarm - AI and ML Based Smart Farming Assistance System for crop recommendation, soil health analysis, fertilizer advisory, crop care, and market price reference.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

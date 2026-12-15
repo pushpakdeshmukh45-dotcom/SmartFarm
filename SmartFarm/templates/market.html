@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 fw-bold mb-2">Agricultural Market Information</h1>
+<div class="alert alert-warning small">
+  <strong>Sample Historical Reference Data — Not Live Mandi Prices:</strong> Displayed figures (INR/Quintal) are offline sample records for academic demonstration.
+</div>
+
+<form method="GET" class="row g-3 bg-white border rounded-3 p-3 mb-4">
+  <div class="col-md-5">
+    <label class="form-label small fw-semibold">Commodity</label>
+    <select name="commodity" class="form-select">
+      <option value="All">All Commodities</option>
+      {% for c in commodities %}<option value="{{ c }}" {% if selected_commodity == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-5">
+    <label class="form-label small fw-semibold">State</label>
+    <select name="state" class="form-select">
+      <option value="All">All States</option>
+      {% for s in states %}<option value="{{ s }}" {% if selected_state == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-flex align-items-end">
+    <button type="submit" class="btn btn-success w-100">Filter</button>
+  </div>
+</form>
+
+<div class="bg-white border rounded-3 p-4 mb-4">
+  <h2 class="h6 fw-bold mb-3">Sample Price Trend (Jul–Dec)</h2>
+  <canvas id="marketTrendChart" height="100"></canvas>
+</div>
+
+<div class="bg-white border rounded-3 overflow-hidden">
+  <table class="table table-sm small mb-0">
+    <thead class="table-light">
+      <tr><th>Commodity</th><th>State</th><th>Market</th><th>Month</th><th>Min (₹)</th><th>Modal (₹)</th><th>Max (₹)</th></tr>
+    </thead>
+    <tbody>
+      {% for r in records %}
+      <tr><td>{{ r.commodity }}</td><td>{{ r.state }}</td><td>{{ r.market }}</td><td>{{ r.month }}</td><td>{{ r.min }}</td><td class="fw-bold text-success">{{ r.modal }}</td><td>{{ r.max }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const records = {{ records | tojson }};
+if (records.length > 0 && document.getElementById('marketTrendChart')) {
+  new Chart(document.getElementById('marketTrendChart'), {
+    type: 'line',
+    data: {
+      labels: records.map(r => r.month + ' (' + r.market + ')'),
+      datasets: [
+        { label: 'Modal Price (₹/q)', data: records.map(r => r.modal), borderColor: '#166534', tension: 0.25 },
+        { label: 'Max Price (₹/q)', data: records.map(r => r.max), borderColor: '#15803D', borderDash: [4,4], tension: 0.25 },
+        { label: 'Min Price (₹/q)', data: records.map(r => r.min), borderColor: '#B45309', borderDash: [4,4], tension: 0.25 }
+      ]
+    }
+  });
+}
+</script>
+{% endblock %}

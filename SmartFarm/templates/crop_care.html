@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Crop Care, Pest &amp; Disease Medicine Guide</h1>
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% for c in crops %}
+  <a href="{{ url_for('crop_care', crop=c) }}" class="btn btn-sm {% if c == selected_crop %}btn-success{% else %}btn-outline-secondary{% endif %}">{{ c }}</a>
+  {% endfor %}
+</div>
+<div class="bg-white border rounded-3 p-4 mb-3">
+  <h2 class="h4 fw-bold text-success mb-2">{{ selected_crop }}</h2>
+  <p class="small text-muted mb-3">Seasons: {{ details.seasons | join(', ') }} | Water: {{ details.water }} | Duration: {{ details.duration }} | Ideal pH: {{ details.ph[0] }}-{{ details.ph[1] }}</p>
+  <p class="mb-2"><strong>Compatible Soils:</strong> {{ details.soils | join(', ') }}</p>
+  <p class="mb-2"><strong>Best Recommended Fertilizers:</strong> {{ details.best_fertilizers }}</p>
+  <p class="mb-0"><strong>Cultivation Summary:</strong> {{ details.cultivation }}</p>
+</div>
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="bg-white border rounded-3 p-4 h-100">
+      <h3 class="h6 fw-bold text-success mb-2">Diseases &amp; Recommended Medicines</h3>
+      <ul class="small mb-0">{% for d in details.diseases_meds %}<li>{{ d }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="bg-white border rounded-3 p-4 h-100">
+      <h3 class="h6 fw-bold text-success mb-2">Pests &amp; Recommended Medicines</h3>
+      <ul class="small mb-0">{% for p in details.pests_meds %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

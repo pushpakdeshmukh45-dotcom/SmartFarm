@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row align-items-center g-4 bg-white border rounded-3 p-4 mb-5">
+  <div class="col-lg-6">
+    <p class="text-success fw-semibold small mb-2">SmartFarm · AI &amp; ML Decision Support</p>
+    <h1 class="display-5 fw-bold mb-3">Smart Farming for a Better Future</h1>
+    <p class="text-muted mb-4">
+      Combine a trained Random Forest Classifier with rule-based agricultural guidance for crop
+      selection, soil health checks, fertilizer categories, crop care, and historical market trends.
+    </p>
+    <a href="{{ url_for('crop_recommendation') }}" class="btn btn-success px-4 py-2 fw-semibold">
+      Get Started
+    </a>
+  </div>
+  <div class="col-lg-6">
+    <img src="{{ url_for('static', filename='images/hero_smart_farm.jpg') }}" class="img-fluid rounded-3" alt="SmartFarm agricultural fields" />
+  </div>
+</div>
+
+<h2 class="h4 fw-bold mb-3">Platform Modules</h2>
+<div class="row g-3 mb-5">
+  <div class="col-md-4"><div class="card h-100 border"><div class="card-body"><h3 class="h5">Crop Recommendation</h3><p class="small text-muted">Random Forest ML predictions ranked with season, soil type, water, and state rules.</p><a href="{{ url_for('crop_recommendation') }}" class="text-success fw-semibold small">Open Module</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100 border"><div class="card-body"><h3 class="h5">Soil Health Analysis</h3><p class="small text-muted">Rule-based N-P-K and soil pH evaluation with organic improvement steps.</p><a href="{{ url_for('soil') }}" class="text-success fw-semibold small">Open Module</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100 border"><div class="card-body"><h3 class="h5">Fertilizer Advisory</h3><p class="small text-muted">Crop nutrient demand comparison and general fertilizer category guidance.</p><a href="{{ url_for('fertilizer') }}" class="text-success fw-semibold small">Open Module</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100 border"><div class="card-body"><h3 class="h5">Crop Care Guide</h3><p class="small text-muted">Diseases, pests, symptoms, and preventive care for 12 Indian crops.</p><a href="{{ url_for('crop_care') }}" class="text-success fw-semibold small">Open Module</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100 border"><div class="card-body"><h3 class="h5">Market Information</h3><p class="small text-muted">Sample historical price trends plotted with Chart.js.</p><a href="{{ url_for('market') }}" class="text-success fw-semibold small">Open Module</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100 border"><div class="card-body"><h3 class="h5">My History</h3><p class="small text-muted">Persistent SQLite log of past crop recommendations and soil analyses.</p><a href="{{ url_for('history') }}" class="text-success fw-semibold small">Open Module</a></div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="bg-white border rounded-3 p-4 h-100">
+      <h2 class="h5 fw-bold mb-3">Benefits of Smart Farming</h2>
+      <ul class="small text-muted mb-0">
+        <li>Data-assisted crop choice matched to measured soil nutrients and seasonal rainfall.</li>
+        <li>Early identification of N-P-K deficits and soil pH imbalances.</li>
+        <li>Transparent separation of ML probability vs rule-based agronomic checks.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="bg-white border rounded-3 p-4 h-100">
+      <h2 class="h5 fw-bold mb-3">How SmartFarm Works</h2>
+      <ol class="small text-muted mb-0">
+        <li>Enter soil N, P, K, pH, temperature, rainfall, soil type, water, season, and state.</li>
+        <li>Random Forest predicts crop probabilities from numerical soil-climate features.</li>
+        <li>Rule Engine scores suitability for season, soil, irrigation, and state, showing Top 3 crops.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+{% endblock %}

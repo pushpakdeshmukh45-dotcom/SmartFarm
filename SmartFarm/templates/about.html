@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 fw-bold mb-3">About SmartFarm</h1>
+<div class="bg-white border rounded-3 p-4 mb-4">
+  <h2 class="h5 fw-bold">Project Overview</h2>
+  <p class="small text-muted">
+    SmartFarm is a B.Tech AI &amp; ML college mini-project combining a scikit-learn Random Forest
+    Classifier with deterministic agricultural rule engines for crop selection, soil health
+    interpretation, fertilizer category guidance, crop care, and historical price reference.
+  </p>
+  {% if metrics %}
+  <div class="alert alert-success small mb-0">
+    <strong>Measured Model Results:</strong> {{ metrics.accuracy_percent }}% test accuracy
+    ({{ metrics.train_rows }} train / {{ metrics.test_rows }} test samples across {{ metrics.classes | length }} crops).
+  </div>
+  {% else %}
+  <div class="alert alert-info small mb-0">
+    Run <code>python train_model.py</code> locally to generate <code>crop_model.pkl</code> and
+    <code>model_metrics.json</code> with your measured test-set accuracy.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

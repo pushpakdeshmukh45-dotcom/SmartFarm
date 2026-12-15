@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 fw-bold mb-3">My Farming History (SQLite)</h1>
+
+<h2 class="h5 fw-bold mt-4 mb-2">Crop Recommendation History</h2>
+<div class="bg-white border rounded-3 overflow-hidden mb-4">
+  <table class="table table-sm small mb-0">
+    <thead class="table-light">
+      <tr><th>Date</th><th>Top Crop</th><th>ML Prediction</th><th>Score</th><th>N/P/K · pH</th><th>Context</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for r in recommendations %}
+      <tr>
+        <td>{{ r.created_at }}</td>
+        <td class="fw-bold">{{ r.top_recommended_crop }}</td>
+        <td>{{ r.ml_predicted_crop }}</td>
+        <td class="text-success fw-semibold">{{ r.suitability_score }}%</td>
+        <td>{{ r.nitrogen }}/{{ r.phosphorus }}/{{ r.potassium }} · pH {{ r.ph }}</td>
+        <td>{{ r.season }} / {{ r.soil_type }} / {{ r.state }}</td>
+        <td>
+          <form method="POST" action="{{ url_for('delete_rec_route', record_id=r.id) }}" class="d-inline">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center text-muted py-4">No recommendation records yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h5 fw-bold mb-2">Soil Analysis History</h2>
+<div class="bg-white border rounded-3 overflow-hidden">
+  <table class="table table-sm small mb-0">
+    <thead class="table-light">
+      <tr><th>Date</th><th>Soil Type</th><th>Status</th><th>N/P/K · pH</th><th>Summary</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for s in soil_analyses %}
+      <tr>
+        <td>{{ s.created_at }}</td>
+        <td class="fw-bold">{{ s.soil_type }}</td>
+        <td>{{ s.overall_status }}</td>
+        <td>{{ s.nitrogen }}/{{ s.phosphorus }}/{{ s.potassium }} · pH {{ s.ph }}</td>
+        <td>{{ s.summary }}</td>
+        <td>
+          <form method="POST" action="{{ url_for('delete_soil_route', record_id=s.id) }}" class="d-inline">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center text-muted py-4">No soil analysis records yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

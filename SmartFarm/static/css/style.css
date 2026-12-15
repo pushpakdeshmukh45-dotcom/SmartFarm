@@ -1,0 +1,12 @@
+:root {
+  --sf-green: #166534;
+  --sf-bg: #fafbf9;
+}
+
+body {
+  background-color: var(--sf-bg);
+}
+
+.navbar-brand {
+  letter-spacing: -0.02em;
+}

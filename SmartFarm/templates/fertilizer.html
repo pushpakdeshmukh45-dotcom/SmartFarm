@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 fw-bold mb-2">Fertilizer Advisory</h1>
+<p class="text-muted small mb-4">Get SmartFarm&apos;s best recommended fertilizer plan for your crop. Leave N-P-K blank if you haven&apos;t tested your soil.</p>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <form method="POST" class="bg-white border rounded-3 p-4">
+      <div class="mb-3"><label class="form-label small fw-semibold">Crop</label><select name="crop" class="form-select">{% for c in crops %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></div>
+      <div class="mb-3"><label class="form-label small fw-semibold">Soil Type</label><select name="soil_type" class="form-select">{% for s in soil_types %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
+      <div class="mb-3"><label class="form-label small fw-semibold">Field Fertility Condition</label><select name="fertility_level" class="form-select"><option value="Low">Poor / Exhausted</option><option value="Average" selected>Average / Normal</option><option value="Rich">Rich / Manured</option></select></div>
+      <hr class="my-2" /><small class="d-block text-muted mb-2">Optional Lab Soil Values (Leave blank if unknown)</small>
+      <div class="mb-3"><label class="form-label small fw-semibold">Nitrogen (N)</label><input type="number" step="any" name="nitrogen" class="form-control" placeholder="Auto-estimate" /></div>
+      <div class="mb-3"><label class="form-label small fw-semibold">Phosphorus (P)</label><input type="number" step="any" name="phosphorus" class="form-control" placeholder="Auto-estimate" /></div>
+      <div class="mb-3"><label class="form-label small fw-semibold">Potassium (K)</label><input type="number" step="any" name="potassium" class="form-control" placeholder="Auto-estimate" /></div>
+      <button type="submit" class="btn btn-success w-100 fw-semibold">Get Best Fertilizer Plan</button>
+    </form>
+  </div>
+  <div class="col-lg-8">
+    {% if result %}
+    <div class="bg-white border rounded-3 p-4">
+      <h2 class="h5 fw-bold mb-2">{{ result.crop }} in {{ result.soil_type }}</h2>
+      {% if result.estimated %}<p class="small text-success fw-semibold mb-1">N-P-K estimated from {{ result.soil_type }} baseline.</p>{% endif %}
+      <p class="small text-muted mb-3">{{ result.target.note }}</p>
+      <div class="alert alert-success small mb-3">
+        <div><strong>Best Recommended Fertilizers:</strong> {{ result.best_plan }}</div>
+        <div class="mt-1"><strong>Application Timing:</strong> {{ result.schedule }}</div>
+      </div>
+      <h3 class="h6 fw-bold">Suitable Fertilizer Categories</h3>
+      <ul class="small">{% for cat in result.categories %}<li><strong>{{ cat.name }}:</strong> {{ cat.examples }} — {{ cat.purpose }}</li>{% endfor %}</ul>
+      <h3 class="h6 fw-bold mt-3">Management Suggestions</h3>
+      <ul class="small">{% for m in result.management %}<li>{{ m }}</li>{% endfor %}</ul>
+      <div class="alert alert-warning small mb-0">{{ result.disclaimer }}</div>
+    </div>
+    {% else %}
+    <div class="bg-white border rounded-3 p-5 text-center text-muted">Select a crop and soil type to view SmartFarm&apos;s best fertilizer plan (N-P-K values optional).</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
