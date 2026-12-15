@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Trash2, Eye, X, History, AlertCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Trash2, Eye, X, History } from 'lucide-react';
+import {
+  deleteRecommendationHistory,
+  deleteSoilHistory,
+  loadRecommendationHistory,
+  loadSoilHistory,
+} from '../data/smartfarmData';
 import {
   PageId,
   RecommendationHistoryRow,
@@ -14,10 +20,10 @@ interface HistoryPageProps {
 
 export default function HistoryPage({ onNavigate }: HistoryPageProps) {
   const [tab, setTab] = useState<'recommendations' | 'soil'>('recommendations');
-  const [recommendations, setRecommendations] = useState<RecommendationHistoryRow[]>([]);
-  const [soilAnalyses, setSoilAnalyses] = useState<SoilHistoryRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [recommendations, setRecommendations] = useState<RecommendationHistoryRow[]>(() =>
+    loadRecommendationHistory()
+  );
+  const [soilAnalyses, setSoilAnalyses] = useState<SoilHistoryRow[]>(() => loadSoilHistory());
 
   const [selectedRec, setSelectedRec] = useState<{
     row: RecommendationHistoryRow;
@@ -29,53 +35,16 @@ export default function HistoryPage({ onNavigate }: HistoryPageProps) {
     parsed: SoilAnalysisResult | null;
   } | null>(null);
 
-  const loadHistory = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/history');
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setError(data.error || 'Failed to load history.');
-        return;
-      }
-      setRecommendations(data.recommendations || []);
-      setSoilAnalyses(data.soilAnalyses || []);
-    } catch {
-      setError('Network error while fetching SQLite history.');
-    } finally {
-      setLoading(false);
-    }
+  const deleteRec = (id: number) => {
+    deleteRecommendationHistory(id);
+    setRecommendations((prev) => prev.filter((r) => r.id !== id));
+    if (selectedRec?.row.id === id) setSelectedRec(null);
   };
 
-  useEffect(() => {
-    loadHistory();
-  }, []);
-
-  const deleteRec = async (id: number) => {
-    try {
-      const res = await fetch(`/api/history/recommendations/${id}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        setRecommendations((prev) => prev.filter((r) => r.id !== id));
-        if (selectedRec?.row.id === id) setSelectedRec(null);
-      }
-    } catch {
-      setError('Failed to delete recommendation record.');
-    }
-  };
-
-  const deleteSoil = async (id: number) => {
-    try {
-      const res = await fetch(`/api/history/soil/${id}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        setSoilAnalyses((prev) => prev.filter((s) => s.id !== id));
-        if (selectedSoil?.row.id === id) setSelectedSoil(null);
-      }
-    } catch {
-      setError('Failed to delete soil analysis record.');
-    }
+  const deleteSoil = (id: number) => {
+    deleteSoilHistory(id);
+    setSoilAnalyses((prev) => prev.filter((s) => s.id !== id));
+    if (selectedSoil?.row.id === id) setSelectedSoil(null);
   };
 
   const openRecDetails = (row: RecommendationHistoryRow) => {
@@ -102,13 +71,13 @@ export default function HistoryPage({ onNavigate }: HistoryPageProps) {
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10 space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold text-[#166534]">Module 6 · SQLite Persistence</p>
+          <p className="text-xs font-semibold text-[#166534]">Module 6 · Persistent History</p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#16231C]">
             My Farming History
           </h1>
           <p className="text-sm sm:text-base text-[#46574D]">
-            All crop recommendations and soil health assessments are stored persistently in SQLite
-            (<code className="font-mono text-xs">smartfarm.db</code>) across sessions and server restarts.
+            All crop recommendations and soil health assessments are saved persistently in your
+            browser across sessions.
           </p>
         </div>
 
@@ -139,21 +108,7 @@ export default function HistoryPage({ onNavigate }: HistoryPageProps) {
         </div>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800"
-        >
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="bg-white border border-[#E2E9E4] rounded-xl p-10 text-center text-sm text-[#46574D]">
-          Loading saved records from SQLite...
-        </div>
-      ) : tab === 'recommendations' ? (
+      {tab === 'recommendations' ? (
         recommendations.length === 0 ? (
           <div className="bg-white border border-[#E2E9E4] rounded-xl p-12 text-center space-y-4">
             <div className="w-12 h-12 rounded-xl bg-[#F2F6F3] text-[#166534] flex items-center justify-center mx-auto">

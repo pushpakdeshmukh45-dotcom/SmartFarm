@@ -1,78 +1,46 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Chart from 'chart.js/auto';
-import { Info, AlertCircle } from 'lucide-react';
-import { MarketPriceRecord } from '../types';
-
-interface MarketFilters {
-  commodities: string[];
-  states: string[];
-  markets: Array<{ market: string; state: string; commodity: string }>;
-}
+import { Info } from 'lucide-react';
+import { SAMPLE_MARKET_RECORDS } from '../data/smartfarmData';
 
 export default function MarketPage() {
-  const [filters, setFilters] = useState<MarketFilters>({
-    commodities: [],
-    states: [],
-    markets: [],
-  });
   const [commodity, setCommodity] = useState('Soybean');
   const [state, setState] = useState('All');
   const [market, setMarket] = useState('All');
-  const [records, setRecords] = useState<MarketPriceRecord[]>([]);
-  const [allRecords, setAllRecords] = useState<MarketPriceRecord[]>([]);
-  const [notice, setNotice] = useState(
-    'Sample Historical Reference Data — Not Live Mandi Prices'
-  );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+
+  const notice = 'Sample Historical Reference Data — Not Live Mandi Prices';
+  const allRecords = SAMPLE_MARKET_RECORDS;
+
+  const filters = useMemo(() => {
+    const commodities = Array.from(new Set(allRecords.map((r) => r.commodity))).sort();
+    const states = Array.from(new Set(allRecords.map((r) => r.state))).sort();
+    const marketMap = new Map<string, { market: string; state: string; commodity: string }>();
+    for (const r of allRecords) {
+      const key = `${r.commodity}|${r.state}|${r.market}`;
+      if (!marketMap.has(key)) {
+        marketMap.set(key, { market: r.market, state: r.state, commodity: r.commodity });
+      }
+    }
+    return {
+      commodities,
+      states,
+      markets: Array.from(marketMap.values()),
+    };
+  }, [allRecords]);
+
+  const records = useMemo(() => {
+    return allRecords.filter((r) => {
+      if (commodity !== 'All' && r.commodity !== commodity) return false;
+      if (state !== 'All' && r.state !== state) return false;
+      if (market !== 'All' && r.market !== market) return false;
+      return true;
+    });
+  }, [allRecords, commodity, state, market]);
 
   const trendCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const compareCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const trendChartRef = useRef<Chart | null>(null);
   const compareChartRef = useRef<Chart | null>(null);
-
-  // Load full dataset once for cross-market comparison
-  useEffect(() => {
-    fetch('/api/market?commodity=All&state=All&market=All')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.ok) {
-          setAllRecords(data.records || []);
-          if (data.filters) setFilters(data.filters);
-          if (data.notice) setNotice(data.notice);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  // Load filtered records whenever filters change
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    const params = new URLSearchParams({ commodity, state, market });
-    fetch(`/api/market?${params.toString()}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!active) return;
-        if (!data.ok) {
-          setError(data.error || 'Failed to load sample market data.');
-          return;
-        }
-        setRecords(data.records || []);
-        if (data.filters) setFilters(data.filters);
-        if (data.notice) setNotice(data.notice);
-      })
-      .catch(() => {
-        if (active) setError('Network error while loading market data.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [commodity, state, market]);
 
   // Available states & markets matching current commodity
   const availableStates = useMemo(() => {
@@ -329,16 +297,6 @@ export default function MarketPage() {
         </label>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800"
-        >
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </div>
-      )}
-
       {/* KPI Summary Strip */}
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -373,11 +331,7 @@ export default function MarketPage() {
             <span className="text-xs text-[#46574D]">Historical Sample</span>
           </div>
           <div className="h-72 relative">
-            {loading ? (
-              <div className="h-full flex items-center justify-center text-sm text-[#46574D]">
-                Loading chart...
-              </div>
-            ) : records.length === 0 ? (
+            {records.length === 0 ? (
               <div className="h-full flex items-center justify-center text-sm text-[#46574D]">
                 No sample data available for the selected filter combination.
               </div>

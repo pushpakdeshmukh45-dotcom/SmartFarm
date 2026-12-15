@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
 import { Leaf, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { adviseFertilizerWithGemini } from '../services/smartfarmAi';
 import { FertilizerAdvisoryResult } from '../types';
 
 const CROPS = [
@@ -50,31 +51,30 @@ export default function FertilizerPage() {
         setError('Nitrogen, Phosphorus, and Potassium must be valid numbers.');
         return;
       }
+      if (n < 0 || n > 250 || p < 0 || p > 200 || k < 0 || k > 250) {
+        setError('N/K must be 0–250 and P must be 0–200.');
+        return;
+      }
     }
 
     setLoading(true);
     try {
-      const res = await fetch('/api/fertilizer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          knowsNutrientLevels,
-          fertilityLevel: form.fertilityLevel,
-          crop: form.crop,
-          soilType: form.soilType,
-          nitrogen: knowsNutrientLevels ? Number(form.nitrogen) : undefined,
-          phosphorus: knowsNutrientLevels ? Number(form.phosphorus) : undefined,
-          potassium: knowsNutrientLevels ? Number(form.potassium) : undefined,
-        }),
+      const advisory = await adviseFertilizerWithGemini({
+        knowsNutrientLevels,
+        fertilityLevel: form.fertilityLevel,
+        crop: form.crop,
+        soilType: form.soilType,
+        nitrogen: knowsNutrientLevels ? Number(form.nitrogen) : undefined,
+        phosphorus: knowsNutrientLevels ? Number(form.phosphorus) : undefined,
+        potassium: knowsNutrientLevels ? Number(form.potassium) : undefined,
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setError(data.error || 'Unable to generate fertilizer guidance.');
-        return;
-      }
-      setResult(data.advisory);
-    } catch {
-      setError('Network error while connecting to Fertilizer Advisory API.');
+      setResult(advisory);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to generate fertilizer advisory with Gemini AI.'
+      );
     } finally {
       setLoading(false);
     }

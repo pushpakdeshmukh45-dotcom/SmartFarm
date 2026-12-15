@@ -1,40 +1,12 @@
-import { useEffect, useState } from 'react';
-import { BookOpen, AlertCircle, ShieldAlert } from 'lucide-react';
-import { CropProfile } from '../types';
+import { useState } from 'react';
+import { BookOpen, ShieldAlert } from 'lucide-react';
+import { CROP_PROFILE_LIST } from '../data/smartfarmData';
 
 const GUIDE_IMG = '/src/assets/images/agronomy_field_guide_1797354376872.jpg';
 
 export default function CropCarePage() {
-  const [crops, setCrops] = useState<CropProfile[]>([]);
+  const crops = CROP_PROFILE_LIST;
   const [selectedName, setSelectedName] = useState<string>('Soybean');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/crops')
-      .then((res) => res.json())
-      .then((data) => {
-        if (!active) return;
-        if (!data.ok || !Array.isArray(data.crops)) {
-          setError(data.error || 'Failed to load crop knowledge database.');
-          return;
-        }
-        setCrops(data.crops);
-        if (data.crops.length > 0 && !data.crops.some((c: CropProfile) => c.name === 'Soybean')) {
-          setSelectedName(data.crops[0].name);
-        }
-      })
-      .catch(() => {
-        if (active) setError('Network error while loading crop care guide.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const selected = crops.find((c) => c.name === selectedName) || crops[0];
 
@@ -62,23 +34,8 @@ export default function CropCarePage() {
         </div>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800"
-        >
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="bg-white border border-[#E2E9E4] rounded-xl p-10 text-center text-sm text-[#46574D]">
-          Loading crop knowledge records from SQLite...
-        </div>
-      ) : (
-        selected && (
-          <div className="space-y-6">
+      {selected && (
+        <div className="space-y-6">
             <div className="flex flex-wrap gap-2">
               {crops.map((crop) => {
                 const isActive = crop.name === selected.name;
@@ -248,8 +205,7 @@ export default function CropCarePage() {
               </span>
             </div>
           </div>
-        )
-      )}
+        )}
     </div>
   );
 }

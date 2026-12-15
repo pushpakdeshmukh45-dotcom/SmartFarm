@@ -1,5 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { Sprout, AlertCircle, CheckCircle2, Info, RotateCcw } from 'lucide-react';
+import { saveRecommendationHistory } from '../data/smartfarmData';
+import { predictCropsWithGemini } from '../services/smartfarmAi';
 import { RecommendationResponse } from '../types';
 
 const SOIL_TYPES = ['Black Soil', 'Red Soil', 'Sandy Soil', 'Clay Soil', 'Loamy Soil'];
@@ -157,36 +159,32 @@ export default function CropRecommendationPage() {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/recommend', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          knowsSoilValues,
-          fertilityLevel: form.fertilityLevel,
-          nitrogen: knowsSoilValues ? Number(form.nitrogen) : undefined,
-          phosphorus: knowsSoilValues ? Number(form.phosphorus) : undefined,
-          potassium: knowsSoilValues ? Number(form.potassium) : undefined,
-          ph: knowsSoilValues ? Number(form.ph) : undefined,
-          temperature: form.temperature.trim() === '' ? undefined : Number(form.temperature),
-          rainfall: form.rainfall.trim() === '' ? undefined : Number(form.rainfall),
-          humidity: form.humidity.trim() === '' ? undefined : Number(form.humidity),
-          soilType: form.soilType,
-          waterAvailability: form.waterAvailability,
-          season: form.season,
-          farmingType: form.farmingType,
-          state: form.state,
-        }),
+      const recommendation = await predictCropsWithGemini({
+        knowsSoilValues,
+        fertilityLevel: form.fertilityLevel,
+        nitrogen: knowsSoilValues ? Number(form.nitrogen) : undefined,
+        phosphorus: knowsSoilValues ? Number(form.phosphorus) : undefined,
+        potassium: knowsSoilValues ? Number(form.potassium) : undefined,
+        ph: knowsSoilValues ? Number(form.ph) : undefined,
+        temperature: form.temperature.trim() === '' ? undefined : Number(form.temperature),
+        rainfall: form.rainfall.trim() === '' ? undefined : Number(form.rainfall),
+        humidity: form.humidity.trim() === '' ? undefined : Number(form.humidity),
+        soilType: form.soilType,
+        waterAvailability: form.waterAvailability,
+        season: form.season,
+        farmingType: form.farmingType,
+        state: form.state,
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setError(data.error || 'Failed to get crop recommendation.');
-        setResult(null);
-        return;
-      }
-      setResult(data.recommendation);
-      setSavedId(data.recordId ?? null);
-    } catch {
-      setError('Network error while connecting to the SmartFarm prediction API.');
+      const recordId = saveRecommendationHistory(recommendation);
+      setResult(recommendation);
+      setSavedId(recordId);
+    } catch (err) {
+      setResult(null);
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to complete Gemini crop prediction. Please try again.'
+      );
     } finally {
       setLoading(false);
     }

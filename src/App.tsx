@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Navbar from './components/Navbar';
 import HomePage from './components/HomePage';
 import CropRecommendationPage from './components/CropRecommendationPage';
@@ -8,22 +8,12 @@ import CropCarePage from './components/CropCarePage';
 import MarketPage from './components/MarketPage';
 import HistoryPage from './components/HistoryPage';
 import AboutPage from './components/AboutPage';
-import { ModelMetrics, PageId } from './types';
+import { DEFAULT_MODEL_METRICS } from './data/smartfarmData';
+import { PageId } from './types';
 
 export default function App() {
   const [activePage, setActivePage] = useState<PageId>('home');
-  const [metrics, setMetrics] = useState<ModelMetrics | null>(null);
-
-  useEffect(() => {
-    fetch('/api/model-metrics')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.ok && data.metrics) {
-          setMetrics(data.metrics);
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const metrics = DEFAULT_MODEL_METRICS;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFBF9] text-[#16231C]">
@@ -31,7 +21,7 @@ export default function App() {
 
       <main className="flex-1">
         {activePage === 'home' && (
-          <HomePage onNavigate={setActivePage} modelAccuracy={metrics?.accuracy} />
+          <HomePage onNavigate={setActivePage} modelAccuracy={metrics.accuracy} />
         )}
         {activePage === 'crop' && <CropRecommendationPage />}
         {activePage === 'soil' && <SoilAnalysisPage />}
@@ -49,7 +39,7 @@ export default function App() {
               SmartFarm — AI &amp; ML Based Smart Farming Assistance System
             </div>
             <p>
-              Academic Mini Project · Random Forest Classification, Rule-Based Agronomy &amp; SQLite
+              Academic Mini Project · Gemini AI Predictions, Agronomy Knowledge Base &amp; Local
               Record Keeping
             </p>
           </div>

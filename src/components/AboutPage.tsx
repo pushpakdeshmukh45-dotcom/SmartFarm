@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import Chart from 'chart.js/auto';
+import JSZip from 'jszip';
 import { Download, FileText } from 'lucide-react';
 import { ModelMetrics } from '../types';
+
+const SMARTFARM_RAW_FILES = import.meta.glob<string>(
+  '/SmartFarm/**/*.{py,html,css,js,csv,md,txt}',
+  { query: '?raw', import: 'default' }
+);
 
 interface AboutPageProps {
   metrics: ModelMetrics | null;
@@ -13,6 +19,7 @@ export default function AboutPage({ metrics }: AboutPageProps) {
   const [activeDoc, setActiveDoc] = useState<'none' | 'report' | 'viva' | 'readme'>('none');
   const [docContent, setDocContent] = useState<string>('');
   const [docLoading, setDocLoading] = useState(false);
+  const [zipLoading, setZipLoading] = useState(false);
 
   useEffect(() => {
     if (!metrics || !impCanvasRef.current) return;
@@ -64,14 +71,50 @@ export default function AboutPage({ metrics }: AboutPageProps) {
     setActiveDoc(doc);
     setDocLoading(true);
     try {
-      const res = await fetch(`/api/docs/${doc}`);
-      const data = await res.json();
-      if (data.ok) setDocContent(data.content);
-      else setDocContent(data.error || 'Document unavailable.');
+      const pathMap: Record<'report' | 'viva' | 'readme', string> = {
+        report: '/SmartFarm/PROJECT_REPORT.md',
+        viva: '/SmartFarm/viva_questions.md',
+        readme: '/SmartFarm/README.md',
+      };
+      const loader = SMARTFARM_RAW_FILES[pathMap[doc]];
+      if (!loader) {
+        setDocContent('Document unavailable.');
+      } else {
+        const text = await loader();
+        setDocContent(text);
+      }
     } catch {
       setDocContent('Error loading documentation file.');
     } finally {
       setDocLoading(false);
+    }
+  };
+
+  const handleDownloadZip = async () => {
+    setZipLoading(true);
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder('SmartFarm');
+      if (folder) {
+        await Promise.all(
+          Object.entries(SMARTFARM_RAW_FILES).map(async ([filePath, loader]) => {
+            const relPath = filePath.replace(/^\/SmartFarm\//, '');
+            const content = await loader();
+            folder.file(relPath, content);
+          })
+        );
+      }
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'SmartFarm_College_Mini_Project.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } finally {
+      setZipLoading(false);
     }
   };
 
@@ -104,14 +147,15 @@ export default function AboutPage({ metrics }: AboutPageProps) {
               and 32 Viva Questions &amp; Answers.
             </p>
           </div>
-          <a
-            href="/api/download-project-zip"
-            download="SmartFarm_College_Mini_Project.zip"
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+          <button
+            type="button"
+            onClick={handleDownloadZip}
+            disabled={zipLoading}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#166534] hover:bg-[#14532D] disabled:opacity-60 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
-            <span>Download Project ZIP</span>
-          </a>
+            <span>{zipLoading ? 'Packaging ZIP...' : 'Download Project ZIP'}</span>
+          </button>
         </div>
 
         <div className="flex flex-wrap gap-3">
@@ -289,10 +333,12 @@ export default function AboutPage({ metrics }: AboutPageProps) {
               B, Fe, S) or electrical conductivity (EC).
             </li>
             <li>
-              <strong>Environment Note:</strong> This live browser runtime executes the Random Forest
-              engine in TypeScript/Node with SQLite, while the downloadable ZIP contains the
-              equivalent Python + Flask + Scikit-learn + Joblib codebase ready to train{' '}
-              <code className="font-mono text-xs">crop_model.pkl</code> locally on Windows 11.
+              <strong>Environment Note:</strong> This live web preview evaluates predictions directly
+              via the Gemini AI SDK (<code className="font-mono text-xs">@google/genai</code>) using
+              embedded Random Forest benchmark metrics and browser local history, while the
+              downloadable ZIP contains the complete Python + Flask + Scikit-learn + Joblib + SQLite
+              codebase ready to train <code className="font-mono text-xs">crop_model.pkl</code>{' '}
+              locally on Windows 11.
             </li>
             <li>
               <strong>Future Scope:</strong> Live IMD weather feeds, e-NAM/Agmarknet mandi API

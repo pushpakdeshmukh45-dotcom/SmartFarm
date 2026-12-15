@@ -1,5 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { FlaskConical, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { saveSoilHistory } from '../data/smartfarmData';
+import { analyzeSoilWithGemini } from '../services/smartfarmAi';
 import { SoilAnalysisResult } from '../types';
 
 const SOIL_TYPES = ['Black Soil', 'Red Soil', 'Sandy Soil', 'Clay Soil', 'Loamy Soil'];
@@ -37,32 +39,40 @@ export default function SoilAnalysisPage() {
         setError('Please enter valid numeric values for N, P, K, and Soil pH.');
         return;
       }
+      if (n < 0 || n > 250 || k < 0 || k > 250) {
+        setError('Nitrogen and Potassium must be between 0 and 250 kg/ha.');
+        return;
+      }
+      if (p < 0 || p > 200) {
+        setError('Phosphorus must be between 0 and 200 kg/ha.');
+        return;
+      }
+      if (ph < 3.5 || ph > 9.5) {
+        setError('Soil pH must be between 3.5 and 9.5.');
+        return;
+      }
     }
 
     setLoading(true);
     try {
-      const res = await fetch('/api/soil-analysis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          knowsSoilValues,
-          fertilityLevel: form.fertilityLevel,
-          nitrogen: knowsSoilValues ? Number(form.nitrogen) : undefined,
-          phosphorus: knowsSoilValues ? Number(form.phosphorus) : undefined,
-          potassium: knowsSoilValues ? Number(form.potassium) : undefined,
-          ph: knowsSoilValues ? Number(form.ph) : undefined,
-          soilType: form.soilType,
-        }),
+      const analysis = await analyzeSoilWithGemini({
+        knowsSoilValues,
+        fertilityLevel: form.fertilityLevel,
+        nitrogen: knowsSoilValues ? Number(form.nitrogen) : undefined,
+        phosphorus: knowsSoilValues ? Number(form.phosphorus) : undefined,
+        potassium: knowsSoilValues ? Number(form.potassium) : undefined,
+        ph: knowsSoilValues ? Number(form.ph) : undefined,
+        soilType: form.soilType,
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setError(data.error || 'Soil analysis failed.');
-        return;
-      }
-      setResult(data.analysis);
-      setSavedId(data.recordId ?? null);
-    } catch {
-      setError('Network error while connecting to Soil Analysis API.');
+      const recordId = saveSoilHistory(analysis);
+      setResult(analysis);
+      setSavedId(recordId);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to analyze soil parameters with Gemini AI.'
+      );
     } finally {
       setLoading(false);
     }
